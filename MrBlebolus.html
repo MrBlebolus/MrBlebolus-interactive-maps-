@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MrBlebolus Interactive Maps</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+    --primary: #00d4ff;
+    --secondary: #ff3366;
+    --dark: #0a0e1a;
+    --darker: #050810;
+    --light: #e8f0ff;
+    --gray: #1a2235;
+}
+
+html, body {
+    font-family: 'Rajdhani', sans-serif;
+    background: var(--darker);
+    color: var(--light);
+    line-height: 1.6;
+    overflow-x: hidden;
+    height: 100%;
+}
+
+/* ЭКРАНЫ */
+.screen { display: none; min-height: 100vh; }
+.screen.active { display: block; }
+
+/* HEADER */
+.header {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 1000;
+    background: rgba(5, 8, 16, 0.9);
+    backdrop-filter: blur(15px);
+    border-bottom: 1px solid rgba(0, 212, 255, 0.2);
+    padding: 12px 0;
+}
+.header .container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 0 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+.logo { display: flex; align-items: center; gap: 12px; cursor: pointer; text-decoration: none; }
+.logo-icon { font-size: 1.8rem; filter: drop-shadow(0 0 10px var(--primary)); }
+.logo-text h1 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1.3rem;
+    font-weight: 900;
+    background: linear-gradient(90deg, var(--primary), #fff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+.logo-text p { font-size: 0.7rem; letter-spacing: 3px; color: var(--primary); text-transform: uppercase; }
+
+.nav { display: flex; gap: 25px; }
+.nav a {
+    color: var(--light);
+    text-decoration: none;
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 0.85rem;
+    letter-spacing: 1px;
+    transition: color 0.3s;
+    cursor: pointer;
+}
+.nav a:hover { color: var(--primary); }
+
+/* HERO */
+.hero {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    position: relative;
+    padding: 100px 20px 60px;
+    overflow: hidden;
+}
+.hero-bg {
+    position: absolute; inset: 0;
+    background:
+        radial-gradient(circle at 20% 50%, rgba(0, 212, 255, 0.15) 0%, transparent 50%),
+        radial-gradient(circle at 80% 50%, rgba(255, 51, 102, 0.15) 0%, transparent 50%);
+    z-index: -1;
+}
+.hero-bg::before {
+    content: '';
+    position: absolute; inset: 0;
+    background-image:
+        linear-gradient(rgba(0, 212, 255, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 212, 255, 0.05) 1px, transparent 1px);
+    background-size: 50px 50px;
+    mask-image: radial-gradient(circle at center, black 40%, transparent 80%);
+    -webkit-mask-image: radial-gradient(circle at center, black 40%, transparent 80%);
+}
+.hero-content { z-index: 1; max-width: 900px; }
+.hero-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    font-weight: 900;
+    line-height: 1.2;
+    margin-bottom: 20px;
+    background: linear-gradient(135deg, #fff 0%, var(--primary) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+.hero-subtitle { font-size: 1.2rem; color: #8899bb; margin-bottom: 40px; }
+
+.btn-primary {
+    display: inline-block;
+    padding: 15px 40px;
+    background: linear-gradient(135deg, var(--primary), #0099cc);
+    color: var(--darker);
+    text-decoration: none;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    border-radius: 8px;
+    transition: all 0.3s;
+    box-shadow: 0 0 20px rgba(0, 212, 255, 0.4);
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 1rem;
+}
+.btn-primary:hover { transform: translateY(-3px); box-shadow: 0 0 40px rgba(0, 212, 255, 0.8); }
+
+/* GAMES */
+.games-section { padding: 100px 0; }
+.container { max-width: 1400px; margin: 0 auto; padding: 0 20px; }
+.section-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 2.5rem;
+    text-align: center;
+    margin-bottom: 60px;
+    background: linear-gradient(90deg, var(--primary), #fff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+.games-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 30px;
+}
+.game-card {
+    background: var(--gray);
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid rgba(0, 212, 255, 0.1);
+    transition: all 0.3s;
+    display: flex;
+    flex-direction: column;
+}
+.game-card:hover {
+    transform: translateY(-10px);
+    border-color: var(--primary);
+    box-shadow: 0 20px 60px rgba(0, 212, 255, 0.2);
+}
+.game-image {
+    height: 220px;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 5rem;
+}
+.arc-raiders-bg { background: linear-gradient(135deg, #1a0a2e 0%, #16213e 50%, #0f3460 100%); }
+.arc-raiders-bg::before { content: '⚔️'; filter: drop-shadow(0 0 20px #00d4ff); }
+.pz-bg { background: linear-gradient(135deg, #2e1a0a 0%, #3e2016 50%, #602f0f 100%); }
+.pz-bg::before { content: '🧟'; filter: drop-shadow(0 0 20px #ff6633); }
+.placeholder-bg { background: linear-gradient(135deg, #1a2235 0%, #0a0e1a 100%); }
+.placeholder-bg::before { content: '❓'; opacity: 0.3; }
+.game-overlay { position: absolute; top: 15px; right: 15px; }
+.badge { background: var(--secondary); color: white; padding: 5px 12px; border-radius: 20px; font-weight: 700; font-size: 0.75rem; letter-spacing: 1px; }
+.badge-soon { background: rgba(255,255,255,0.1); color: #8899bb; padding: 5px 12px; border-radius: 20px; font-weight: 700; font-size: 0.75rem; }
+.game-info { padding: 25px; flex: 1; display: flex; flex-direction: column; }
+.game-info h3 { font-family: 'Orbitron', sans-serif; font-size: 1.4rem; margin-bottom: 10px; color: #fff; }
+.game-info p { color: #8899bb; margin-bottom: 20px; flex: 1; }
+.btn-secondary {
+    display: inline-block; padding: 10px 20px;
+    background: transparent; color: var(--primary);
+    text-decoration: none; border: 2px solid var(--primary);
+    border-radius: 8px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 1px; font-size: 0.85rem; transition: all 0.3s;
+    align-self: flex-start; cursor: pointer; font-family: inherit;
+}
+.btn-secondary:hover { background: var(--primary); color: var(--darker); box-shadow: 0 0 20px rgba(0,212,255,0.5); }
+.btn-disabled { display: inline-block; padding: 10px 20px; color: #555; border: 2px solid #333; border-radius: 8px; font-weight: 700; text-transform: uppercase; font-size: 0.85rem; align-self: flex-start; }
+.coming-soon { opacity: 0.6; }
+
+/* ABOUT */
+.about-section { padding: 100px 0; background: linear-gradient(180deg, transparent, rgba(0,212,255,0.03)); }
+.about-content { max-width: 900px; margin: 0 auto; text-align: center; }
+.about-content > p { font-size: 1.2rem; color: #8899bb; margin-bottom: 50px; }
+.features { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 30px; }
+.feature { padding: 30px 20px; background: var(--gray); border-radius: 12px; border: 1px solid rgba(0,212,255,0.1); transition: all 0.3s; }
+.feature:hover { border-color: var(--primary); transform: translateY(-5px); }
+.feature-icon { font-size: 2.5rem; display: block; margin-bottom: 15px; }
+.feature h4 { font-family: 'Orbitron', sans-serif; margin-bottom: 10px; color: var(--primary); }
+.feature p { color: #8899bb; font-size: 0.95rem; }
+
+/* FOOTER */
+.footer { padding: 40px 0; text-align: center; border-top: 1px solid rgba(0,212,255,0.1); color: #8899bb; }
+.footer a { color: var(--primary); text-decoration: none; }
+.footer p { margin: 5px 0; }
+
+/* MAP SCREEN */
+.map-screen { padding-top: 60px; height: 100vh; display: flex; flex-direction: column; }
+.map-layout { display: flex; flex: 1; overflow: hidden; }
+#map { flex: 1; background: #0a0e1a; }
+.sidebar {
+    width: 320px; background: var(--dark);
+    border-left: 1px solid rgba(0,212,255,0.2);
+    padding: 20px; overflow-y: auto;
+}
+.sidebar h2 { font-family: 'Orbitron', sans-serif; font-size: 1.1rem; margin-bottom: 15px; color: var(--primary); }
+.sidebar h3 { font-size: 0.85rem; color: #8899bb; text-transform: uppercase; letter-spacing: 1px; margin: 20px 0 10px; }
+.filter-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px; background: var(--gray);
+    border-radius: 8px; margin-bottom: 8px;
+    cursor: pointer; transition: all 0.2s;
+    border: 1px solid transparent;
+}
+.filter-item:hover { background: rgba(0,212,255,0.1); }
+.filter-item.active { background: rgba(0,212,255,0.15); border-color: var(--primary); }
+.marker-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+.search-box {
+    width: 100%; padding: 10px; background: var(--gray);
+    border: 1px solid rgba(0,212,255,0.2); border-radius: 8px;
+    color: var(--light); margin-bottom: 15px;
+    font-family: inherit; font-size: 0.9rem;
+}
+.search-box:focus { outline: none; border-color: var(--primary); }
+.legend {
+    position: absolute; bottom: 20px; left: 20px;
+    background: rgba(10,14,26,0.95);
+    padding: 15px; border-radius: 8px;
+    border: 1px solid rgba(0,212,255,0.3); z-index: 1000;
+}
+.legend h4 { margin-bottom: 10px; color: var(--primary); font-size: 0.85rem; }
+.legend-item { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; margin: 5px 0; }
+
+/* Кастомные маркеры Leaflet */
+.custom-marker { background: transparent !important; border: none !important; }
+
+/* Адаптив */
+@media (max-width: 768px) {
+    .nav { display: none; }
+    .sidebar { width: 240px; }
+    .section-title { font-size: 1.8rem; }
+    .games-grid { grid-template-columns: 1fr; }
+    .legend { display: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- ГЛАВНЫЙ ЭКРАН -->
+<div id="screen-home" class="screen active">
+    <header class="header">
+        <div class="container">
+            <div class="logo" onclick="showScreen('home')">
+                <span class="logo-icon">🗺️</span>
+                <div class="logo-text">
+                    <h1>MrBlebolus</h1>
+                    <p>Interactive Maps</p>
+                </div>
+            </div>
+            <nav class="nav">
+                <a onclick="scrollToSec('games')">Игры</a>
+                <a onclick="scrollToSec('about')">О проекте</a>
+                <a onclick="scrollToSec('contact')">Контакты</a>
+            </nav>
+        </div>
+    </header>
+
+    <section class="hero">
+        <div class="hero-bg"></div>
+        <div class="hero-content">
+            <h1 class="hero-title">Интерактивные карты для твоих любимых игр</h1>
+            <p class="hero-subtitle">Исследуй, находи, побеждай. Все локации, лут и секреты в одном месте.</p>
+            <button class="btn-primary" onclick="scrollToSec('games')">Смотреть карты</button>
+        </div>
+    </section>
+
+    <section id="games" class="games-section">
+        <div class="container">
+            <h2 class="section-title">Доступные карты</h2>
+            <div class="games-grid">
+                <div class="game-card">
+                    <div class="game-image arc-raiders-bg">
+                        <div class="game-overlay"><span class="badge">NEW</span></div>
+                    </div>
+                    <div class="game-info">
+                        <h3>Arc Raiders</h3>
+                        <p>Интерактивная карта с локациями, экстрактами, лутом и спавнами ARC-машин.</p>
+                        <button class="btn-secondary" onclick="openMap('arc')">Открыть карту →</button>
+                    </div>
+                </div>
+                <div class="game-card">
+                    <div class="game-image pz-bg">
+                        <div class="game-overlay"><span class="badge">POPULAR</span></div>
+                    </div>
+                    <div class="game-info">
+                        <h3>Project Zomboid</h3>
+                        <p>Карта Нокс-Кантри с домами, базами, магазинами и точками спавна выживших.</p>
+                        <button class="btn-secondary" onclick="openMap('pz')">Открыть карту →</button>
+                    </div>
+                </div>
+                <div class="game-card coming-soon">
+                    <div class="game-image placeholder-bg">
+                        <div class="game-overlay"><span class="badge-soon">SOON</span></div>
+                    </div>
+                    <div class="game-info">
+                        <h3>Escape from Tarkov</h3>
+                        <p>Скоро: все локации, выходы и точки интереса.</p>
+                        <span class="btn-disabled">В разработке</span>
+                    </div>
+                </div>
+                <div class="game-card coming-soon">
+                    <div class="game-image placeholder-bg">
+                        <div class="game-overlay"><span class="badge-soon">SOON</span></div>
+                    </div>
+                    <div class="game-info">
+                        <h3>DayZ</h3>
+                        <p>Скоро: Чернарусь с деревнями, базами и лутом.</p>
+                        <span class="btn-disabled">В разработке</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="about" class="about-section">
+        <div class="container">
+            <h2 class="section-title">О проекте</h2>
+            <div class="about-content">
+                <p>MrBlebolus Interactive Maps — это сборник детализированных интерактивных карт для популярных игр. Мы собираем лучшие локации, лут-споты, экстракты и секреты, чтобы ваша игра стала удобнее и интереснее.</p>
+                <div class="features">
+                    <div class="feature">
+                        <span class="feature-icon">🎯</span>
+                        <h4>Точность</h4>
+                        <p>Проверенные локации и координаты</p>
+                    </div>
+                    <div class="feature">
+                        <span class="feature-icon">⚡</span>
+                        <h4>Быстрота</h4>
+                        <p>Мгновенный поиск нужных мест</p>
+                    </div>
+                    <div class="feature">
+                        <span class="feature-icon">🔄</span>
+                        <h4>Обновления</h4>
+                        <p>Регулярно добавляем новые карты</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer id="contact" class="footer">
+        <div class="container">
+            <p>© 2025 MrBlebolus Interactive Maps. Все права защищены.</p>
+            <p>Связь: <a href="mailto:contact@mrblebolus.com">contact@mrblebolus.com</a></p>
+        </div>
+    </footer>
+</div>
+
+<!-- ЭКРАН КАРТЫ -->
+<div id="screen-map" class="screen">
+    <header class="header">
+        <div class="container">
+            <div class="logo" onclick="showScreen('home')">
+                <span class="logo-icon">🗺️</span>
+                <div class="logo-text">
+                    <h1>MrBlebolus</h1>
+                    <p>Interactive Maps</p>
+                </div>
+            </div>
+            <nav class="nav">
+                <a onclick="showScreen('home')">← На главную</a>
+            </nav>
+        </div>
+    </header>
+
+    <div class="map-screen">
+        <div class="map-layout">
+            <div id="map"></div>
+            <aside class="sidebar">
+                <h2 id="sidebarTitle">Карта</h2>
+                <input type="text" class="search-box" id="searchBox" placeholder="🔍 Поиск локации...">
+                <h3>Фильтры</h3>
+                <div id="filtersContainer"></div>
+            </aside>
+        </div>
+    </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+// ============ ДАННЫЕ ИГР ============
+const GAME_DATA = {
+    arc: {
+        title: '⚔️ Arc Raiders',
+        filters: {
+            extract: { color: '#00ff88', label: 'Экстракт' },
+            loot: { color: '#ffaa00', label: 'Лут / Сундуки' },
+            arc: { color: '#ff3366', label: 'ARC-машины' },
+            spawn: { color: '#00d4ff', label: 'Спавн' },
+            danger: { color: '#ff0000', label: 'Опасные зоны' }
+        },
+        locations: [
+            { lat: 200, lng: 300, type: 'extract', name: 'Экстракт Север', desc: 'Основная точка выхода' },
+            { lat: 400, lng: 800, type: 'extract', name: 'Экстракт Восток', desc: 'Альтернативный выход' },
+            { lat: 750, lng: 500, type: 'extract', name: 'Экстракт Юг', desc: 'Рискованный выход' },
+            { lat: 300, lng: 1200, type: 'loot', name: 'Заброшенный склад', desc: 'Высокий лут' },
+            { lat: 550, lng: 400, type: 'loot', name: 'Военная база', desc: 'Оружие и патроны' },
+            { lat: 800, lng: 1400, type: 'loot', name: 'Лаборатория', desc: 'Редкие компоненты' },
+            { lat: 150, lng: 1600, type: 'arc', name: 'ARC Sentinel', desc: 'Патрулирует зону' },
+            { lat: 600, lng: 200, type: 'arc', name: 'ARC Drone', desc: 'Воздушная разведка' },
+            { lat: 900, lng: 900, type: 'arc', name: 'ARC Tank', desc: 'Тяжёлый юнит' },
+            { lat: 100, lng: 600, type: 'spawn', name: 'Спавн A', desc: 'Начальная зона' },
+            { lat: 950, lng: 100, type: 'spawn', name: 'Спавн B', desc: 'Начальная зона' },
+            { lat: 500, lng: 1700, type: 'danger', name: 'Радиация', desc: 'Высокий уровень угрозы' },
+            { lat: 850, lng: 300, type: 'danger', name: 'Зона боевых действий', desc: 'Опасно' }
+        ],
+        mapBg: '#16213e',
+        mapLabel: 'ARC RAIDERS — MAP AREA'
+    },
+    pz: {
+        title: '🧟 Project Zomboid',
+        filters: {
+            base: { color: '#00ff88', label: 'Базы / Убежища' },
+            loot: { color: '#ffaa00', label: 'Магазины / Лут' },
+            spawn: { color: '#00d4ff', label: 'Точки спавна' },
+            danger: { color: '#ff3366', label: 'Опасные зоны' },
+            vehicle: { color: '#a855f7', label: 'Транспорт' }
+        },
+        locations: [
+            { lat: 300, lng: 500, type: 'base', name: 'Ферма Роузвуд', desc: 'Хорошая база с колодцем' },
+            { lat: 600, lng: 900, type: 'base', name: 'Дом у озера', desc: 'Изолированное убежище' },
+            { lat: 200, lng: 1400, type: 'loot', name: 'Супермаркет', desc: 'Еда и припасы' },
+            { lat: 750, lng: 400, type: 'loot', name: 'Полицейский участок', desc: 'Оружие и боеприпасы' },
+            { lat: 500, lng: 1600, type: 'loot', name: 'Больница', desc: 'Медикаменты' },
+            { lat: 850, lng: 1200, type: 'loot', name: 'Военная база', desc: 'Военный лут' },
+            { lat: 100, lng: 200, type: 'spawn', name: 'Спавн Малдро', desc: 'Стартовая зона' },
+            { lat: 900, lng: 800, type: 'spawn', name: 'Спавн Вест-Пойнт', desc: 'Стартовая зона' },
+            { lat: 400, lng: 1000, type: 'danger', name: 'Центр города', desc: 'Огромное скопление зомби' },
+            { lat: 700, lng: 1700, type: 'danger', name: 'Луисвилл', desc: 'Мега-опасная зона' },
+            { lat: 350, lng: 700, type: 'vehicle', name: 'Автосалон', desc: 'Много машин' },
+            { lat: 650, lng: 1300, type: 'vehicle', name: 'Парковка ТЦ', desc: 'Транспорт' }
+        ],
+        mapBg: '#2e1a0a',
+        mapLabel: 'PROJECT ZOMBOID — KNOX COUNTRY'
+    }
+};
+
+// ============ НАВИГАЦИЯ ============
+function showScreen(name) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById('screen-' + name).classList.add('active');
+    window.scrollTo(0, 0);
+}
+
+function scrollToSec(id) {
+    const el = document.getElementById(id);
+    if (el) el.scrollIntoView({ behavior: 'smooth' });
+}
+
+// ============ КАРТА ============
+let map = null;
+let currentMarkers = [];
+let activeFilters = new Set();
+let currentGame = null;
+
+function openMap(gameKey) {
+    currentGame = gameKey;
+    const data = GAME_DATA[gameKey];
+    
+    showScreen('map');
+    document.getElementById('sidebarTitle').textContent = data.title;
+    document.getElementById('searchBox').value = '';
+    
+    // Пересоздаём карту (если уже была)
+    if (map) {
+        map.remove();
+        map = null;
+    }
+    
+    setTimeout(() => {
+        // Создаём карту
+        map = L.map('map', {
+            crs: L.CRS.Simple,
+            minZoom: -2,
+            maxZoom: 3,
+            zoomControl: true
+        });
+        
+        const bounds = [[0, 0], [1080, 1920]];
+        
+        // Рисуем фон карты
+        const canvas = document.createElement('canvas');
+        canvas.width = 1920; canvas.height = 1080;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = data.mapBg;
+        ctx.fillRect(0, 0, 1920, 1080);
+        ctx.strokeStyle = 'rgba(0,212,255,0.2)';
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 1920; i += 100) {
+            ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 1080); ctx.stroke();
+        }
+        for (let i = 0; i < 1080; i += 100) {
+            ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(1920, i); ctx.stroke();
+        }
+        ctx.fillStyle = 'rgba(0,212,255,0.4)';
+        ctx.font = 'bold 48px Orbitron, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(data.mapLabel, 960, 540);
+        
+        L.imageOverlay(canvas.toDataURL(), bounds).addTo(map);
+        map.fitBounds(bounds);
+        
+        // Добавляем маркеры
+        currentMarkers = [];
+        activeFilters = new Set(Object.keys(data.filters));
+        
+        data.locations.forEach(loc => {
+            const color = data.filters[loc.type].color;
+            const icon = L.divIcon({
+                className: 'custom-marker',
+                html: `<div style="background:${color};width:20px;height:20px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 15px ${color};"></div>`,
+                iconSize: [20, 20],
+                iconAnchor: [10, 10]
+            });
+            const marker = L.marker([loc.lat, loc.lng], { icon })
+                .bindPopup(`<b style="color:${color}">${loc.name}</b><br>${loc.desc}`)
+                .addTo(map);
+            marker._type = loc.type;
+            marker._name = loc.name.toLowerCase();
+            currentMarkers.push(marker);
+        });
+        
+        // Создаём фильтры
+        const filtersContainer = document.getElementById('filtersContainer');
+        filtersContainer.innerHTML = '';
+        Object.entries(data.filters).forEach(([type, info]) => {
+            const div = document.createElement('div');
+            div.className = 'filter-item active';
+            div.dataset.type = type;
+            div.innerHTML = `<span class="marker-dot" style="background:${info.color}"></span><span>${info.label}</span>`;
+            div.onclick = () => toggleFilter(type, div);
+            filtersContainer.appendChild(div);
+        });
+        
+        // Поиск
+        document.getElementById('searchBox').oninput = (e) => {
+            const q = e.target.value.toLowerCase().trim();
+            currentMarkers.forEach(m => {
+                if (!q || m._name.includes(q)) {
+                    if (activeFilters.has(m._type) && !map.hasLayer(m)) m.addTo(map);
+                } else {
+                    if (map.hasLayer(m)) map.removeLayer(m);
+                }
+            });
+        };
+    }, 50);
+}
+
+function toggleFilter(type, el) {
+    if (activeFilters.has(type)) {
+        activeFilters.delete(type);
+        el.classList.remove('active');
+    } else {
+        activeFilters.add(type);
+        el.classList.add('active');
+    }
+    currentMarkers.forEach(m => {
+        if (activeFilters.has(m._type)) {
+            if (!map.hasLayer(m)) m.addTo(map);
+        } else {
+            if (map.hasLayer(m)) map.removeLayer(m);
+        }
+    });
+}
+
+// При смене экрана на главную — корректно чистим карту
+document.querySelectorAll('[onclick="showScreen(\'home\')"]').forEach(el => {
+    el.addEventListener('click', () => {
+        if (map) {
+            setTimeout(() => { map.invalidateSize(); }, 100);
+        }
+    });
+});
+</script>
+</body>
+</html>
